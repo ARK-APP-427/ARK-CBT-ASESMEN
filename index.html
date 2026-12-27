@@ -2404,6 +2404,7 @@ inherits: false;
               <option value="Benar_Salah">Benar / Salah</option>
               <option value="Memasangkan">Memasangkan (pasangkan kiri-kanan)</option>
               <option value="Mencocokkan">Mencocokkan (cocokkan dengan kategori)</option>
+              <option value="Isian_Singkat">Isian Singkat (maks. 3 kata, dinilai otomatis)</option>
               <option value="Essay">Essay / Uraian (dinilai guru)</option>
             </select></div>
         </div>
@@ -2545,6 +2546,7 @@ inherits: false;
           <div><label class="text-xs font-semibold text-slate-600">Benar / Salah</label><input id="pmNBS" type="number" min="0" max="100" value="2" class="inp pmN"></div>
           <div><label class="text-xs font-semibold text-slate-600">Memasangkan</label><input id="pmNMP" type="number" min="0" max="100" value="0" class="inp pmN"></div>
           <div><label class="text-xs font-semibold text-slate-600">Mencocokkan</label><input id="pmNMC" type="number" min="0" max="100" value="0" class="inp pmN"></div>
+          <div><label class="text-xs font-semibold text-slate-600">Isian Singkat</label><input id="pmNIS" type="number" min="0" max="100" value="0" class="inp pmN"></div>
           <div><label class="text-xs font-semibold text-slate-600">Essay</label><input id="pmNES" type="number" min="0" max="100" value="0" class="inp pmN"></div>
           <div class="rounded-xl bg-violet-50 border border-violet-200 px-3 py-2 text-center"><div class="text-xs font-semibold text-violet-700">Total soal</div><div id="pmTotal" class="text-2xl font-extrabold text-violet-800">10</div></div>
         </div>
@@ -2555,7 +2557,7 @@ inherits: false;
           <div><label class="lbl">% soal bermodel di tiap jenis</label><input id="pmPersen" type="number" min="5" max="100" value="25" class="inp"></div>
           <div><label class="lbl">Tingkat</label><select id="pmTingkat" class="inp"><option value="CAMPUR">Campuran</option><option value="LOTS">LOTS</option><option value="MOTS">MOTS</option><option value="HOTS">HOTS</option></select></div>
           <div><label class="lbl">Bobot per soal</label><input id="pmBobot" type="number" min="1" value="10" class="inp"></div>
-          <div class="flex items-end"><label class="flex items-center gap-2 text-sm text-slate-700 pb-2"><input id="pmPemb" type="checkbox" checked class="w-4 h-4"> Sertakan pembahasan</label><label class="flex items-center gap-2 text-sm text-slate-700 pb-2 ml-3"><input id="pmGambar" type="checkbox" checked class="w-4 h-4"> Sertakan soal bergambar</label></div>
+          <div class="flex items-end"><label class="flex items-center gap-2 text-sm text-slate-700 pb-2"></label><label class="flex items-center gap-2 text-sm text-slate-700 pb-2"><input id="pmGambar" type="checkbox" checked class="w-4 h-4"> Sertakan soal bergambar</label></div>
         </div>
         <label class="lbl mt-3">Prompt siap salin</label>
         <textarea id="pmOut" rows="12" readonly class="inp font-mono text-xs"></textarea>
@@ -3214,8 +3216,11 @@ function normJenisC(j) {
   if (s === 'MEMASANGKAN' || s === 'MENJODOHKAN' || s === 'PASANGAN') return 'Memasangkan';
   if (s === 'MENCOCOKKAN' || s === 'MENCOCOKAN' || s === 'COCOK') return 'Mencocokkan';
   if (s === 'ESSAY' || s === 'ESAI' || s === 'URAIAN') return 'Essay';
+  if (s === 'ISIAN_SINGKAT' || s === 'ISIAN' || s === 'JAWABAN_SINGKAT' || s === 'ISIANSINGKAT') return 'Isian_Singkat';
   return 'PG';
 }
+function jTulis(j) { return j === 'Essay' || j === 'Isian_Singkat'; }
+function isianKataC(t) { return String(t == null ? '' : t).trim().split(/\s+/).filter(Boolean); }
 function isMatchJ(j) { return j === 'Memasangkan' || j === 'Mencocokkan'; }
 function mSplit(t) { const m = String(t == null ? '' : t).split(/\s*(?:::|=>|->)\s*/); return { l: String(m[0] || '').trim(), r: m.slice(1).join(' :: ').trim() }; }
 /** Pasangan "kiri :: kanan" -> sisi kiri, daftar kanan/kategori unik, kunci otomatis (cermin matchInfo_ di Code.gs) */
@@ -3238,13 +3243,14 @@ function bsArr(v) {
   return a.slice(0, 4);
 }
 function hasAnswer(v) { return /[^\s,]/.test(String(v || '')); }
-function jenisLabel(j) { return j === 'PG_Kompleks' ? 'Pilihan Ganda Kompleks' : j === 'Benar_Salah' ? 'Benar / Salah' : j === 'Memasangkan' ? 'Memasangkan' : j === 'Mencocokkan' ? 'Mencocokkan' : j === 'Essay' ? 'Essay (Uraian)' : 'Pilihan Ganda'; }
+function jenisLabel(j) { return j === 'PG_Kompleks' ? 'Pilihan Ganda Kompleks' : j === 'Benar_Salah' ? 'Benar / Salah' : j === 'Memasangkan' ? 'Memasangkan' : j === 'Mencocokkan' ? 'Mencocokkan' : j === 'Essay' ? 'Essay (Uraian)' : j === 'Isian_Singkat' ? 'Isian Singkat' : 'Pilihan Ganda'; }
 function jenisHint(j) {
   return j === 'PG_Kompleks' ? 'Pilih SEMUA jawaban yang benar (boleh lebih dari satu).'
     : j === 'Benar_Salah' ? 'Tentukan apakah pernyataan tersebut Benar atau Salah.'
     : j === 'Memasangkan' ? 'Pasangkan setiap pernyataan di kiri dengan pilihan yang tepat di kanan.'
     : j === 'Mencocokkan' ? 'Cocokkan setiap pernyataan dengan kategori yang sesuai.'
     : j === 'Essay' ? 'Tulis jawaban dengan kalimat sendiri. Jawaban essay dinilai oleh guru.'
+    : j === 'Isian Singkat' || j === 'Isian_Singkat' ? 'Ketik jawaban singkat (maksimal 3 kata).'
     : 'Pilih satu jawaban yang paling tepat. Klik lagi untuk membatalkan pilihan.';
 }
 
@@ -3256,6 +3262,25 @@ function renderOptions(host, q, o) {
   const kunci = q.jenis === 'Essay' ? '' : String(o.kunci || '').toUpperCase();
   host.innerHTML = '';
   host.onclick = null; host.onchange = null;
+
+  if (q.jenis === 'Isian_Singkat') {   // isian singkat: satu kotak, jawaban maksimal 3 kata, dinilai otomatis
+    const wrap = document.createElement('div'), inp = document.createElement('input'), cn = document.createElement('div');
+    inp.type = 'text'; inp.className = 'inp text-lg'; inp.maxLength = 60; inp.placeholder = 'Ketik jawaban (maksimal 3 kata)'; inp.value = st.v; inp.readOnly = !!o.readonly;
+    inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'none'); inp.spellcheck = false; inp.name = 'isian_' + (q.id || '');
+    cn.className = 'text-xs text-slate-500 mt-1';
+    const cnt = function () { const n = isianKataC(inp.value).length; cn.textContent = n + ' / 3 kata'; cn.style.color = n >= 3 ? '#b45309' : ''; };
+    inp.oninput = function () {
+      let v = inp.value;
+      const w = isianKataC(v);
+      if (w.length > 3) { v = w.slice(0, 3).join(' '); inp.value = v; }
+      st.v = v; cnt(); if (o.onChange) o.onChange(st.v);
+    };
+    wrap.appendChild(inp); wrap.appendChild(cn); host.appendChild(wrap); cnt();
+    const kt = String(o.kunci || '');
+    if (o.review && kt) { const norm = function (x) { return String(x || '').toLowerCase().replace(/(\d),(\d)/g, '$1.$2').replace(/[^a-z0-9\u00c0-\u024f\s.]/g, ' ').replace(/\.(?!\d)/g, ' ').replace(/(\D)\./g, '$1 ').replace(/\s+/g, ' ').trim(); }; const bad = norm(st.v) === '' || String(kt).split(/\s*\|\s*/).map(norm).indexOf(norm(st.v)) < 0; inp.style.borderColor = bad ? '#dc2626' : '#059669'; if (bad) { const k = document.createElement('div'); k.className = 'text-sm font-semibold mt-2'; k.style.color = '#047857'; k.textContent = 'Jawaban benar: ' + kt; host.appendChild(k); } }
+    else if (o.markKey && kt) { const k = document.createElement('div'); k.className = 'text-sm font-semibold mt-2'; k.style.color = '#047857'; k.textContent = 'Jawaban benar: ' + kt; host.appendChild(k); }
+    return;
+  }
 
   if (q.jenis === 'Essay') {   // jawaban uraian: kotak teks; dinilai manual oleh guru
     const ta = document.createElement('textarea');
@@ -4754,9 +4779,24 @@ function buildKunciUI() {
   const box = $('fKunciBox');
   const keys = currentOpsiKeys();
   $('boxLabel').classList.toggle('hidden', jenis !== 'Benar_Salah');
-  $('fOpsiBox').classList.toggle('hidden', jenis === 'Essay' || (jenis === 'Benar_Salah' && !['fA', 'fB', 'fC', 'fD'].some(function (i) { return $(i).value.trim(); })));   // Benar/Salah baru: hanya satu pernyataan di Teks Soal
+  $('fOpsiBox').classList.toggle('hidden', jenis === 'Essay' || jenis === 'Isian_Singkat' || (jenis === 'Benar_Salah' && !['fA', 'fB', 'fC', 'fD'].some(function (i) { return $(i).value.trim(); })));   // Benar/Salah baru: hanya satu pernyataan di Teks Soal
   $('fKunciLbl').textContent = jenis === 'Essay' ? 'Pedoman Penilaian / Kunci Essay (untuk guru, tidak tampil ke murid)' : 'Kunci Jawaban';
   const mt = isMatchJ(jenis);
+  if (jenis === 'Isian_Singkat') {
+    $('fKunciLbl').textContent = 'Jawaban yang Benar (satu per baris; maksimal 3 kata per jawaban)';
+    if (!box.querySelector('#fIsian')) {
+      box.innerHTML = '<textarea id="fIsian" rows="3" class="inp" placeholder="mis.&#10;Gaya gravitasi&#10;gravitasi"></textarea><p id="fIsianInfo" class="text-xs text-slate-500 mt-2">Tulis <b>satu atau lebih jawaban yang diterima</b>, satu per baris (sinonim / ejaan lain). Murid hanya boleh mengetik <b>maksimal 3 kata</b>. Penilaian otomatis: huruf besar/kecil dan tanda baca diabaikan.</p>';
+      box.querySelector('#fIsian').oninput = function () {
+        const lines = this.value.split(/\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+        const bad = lines.filter(function (x) { return isianKataC(x).length > 3; });
+        A.kunci = lines.join(' | ');
+        const inf = $('fIsianInfo'); inf.style.color = bad.length ? '#dc2626' : ''; if (bad.length) inf.textContent = 'Jawaban terlalu panjang (maksimal 3 kata): ' + bad.join('; ');
+        updatePreview();
+      };
+    }
+    box.querySelector('#fIsian').value = String(A.kunci || '').split(/\s*\|\s*/).filter(Boolean).join('\n');
+    return;
+  }
   if (jenis === 'Essay') {
     if (!box.querySelector('#fPedoman')) {
       box.innerHTML = '<textarea id="fPedoman" rows="3" class="inp" placeholder="Poin jawaban yang benar / rubrik skor (boleh dikosongkan)"></textarea><p class="text-xs text-slate-500 mt-2">Skor essay diketik guru saat Koreksi Essay (0 sampai Bobot). Bobot = skor maksimal soal ini.</p>';
@@ -4895,7 +4935,7 @@ function updatePreview(ov) {
   $('pvText').innerHTML = rich(q.soal) || '<span class="text-slate-400">(teks soal)</span>';
   $('pvImg').innerHTML = imgTag(q.soalImg);
   renderOptions($('pvOpsi'), q, { answer: brw ? '' : A.prevAns, markKey: true, kunci: kn, onChange: function (v) { if (!brw) A.prevAns = v; } });
-  $('pvKunci').textContent = q.jenis === 'Essay' ? (kn || '(tanpa pedoman)') : (kn || '(belum dipilih)');
+  $('pvKunci').textContent = (q.jenis === 'Essay' || q.jenis === 'Isian_Singkat') ? (kn || '(tanpa pedoman)') : (kn || '(belum dipilih)');
   $('pvPemb').innerHTML = rich(o.Pembahasan) || '<i class="text-slate-400">Pembahasan belum diisi.</i>';
 }
 ['fNomor', 'fStim', 'fStimImg', 'fSoal', 'fSoalImg', 'fPemb', 'fBobot', 'fLabB', 'fLabS'].forEach(function (id) {
@@ -4931,6 +4971,7 @@ function loadIntoForm(o) {
 $('btnSaveQ').onclick = async function () {
   const q = formToQ();
   if (!String(q.Teks_Soal).trim() && !q.Gambar_Soal_URL) return toast('Teks soal atau gambar soal wajib diisi.', 'error');
+  if (q.Jenis_Soal === 'Isian_Singkat' && String(A.kunci || '').split(/\s*\|\s*/).some(function (x) { return isianKataC(x).length > 3; })) return toast('Setiap jawaban isian singkat maksimal 3 kata.', 'error');
   if (!A.kunci && q.Jenis_Soal !== 'Essay') return toast(isMatchJ(q.Jenis_Soal) ? 'Lengkapi pasangan dengan format "kiri :: kanan".' : 'Pilih kunci jawaban terlebih dahulu.', 'error');
   setBusy(true, 'Menyimpan soal...');
   try {
@@ -5300,14 +5341,16 @@ $('btnTemplate').onclick = function () {
     ['', 3, 'Benar_Salah', '', '', 'Hasil dari 8 : 2 adalah 3.', '', '', '', '', '', 'Benar', 'Salah', 'S', '8 : 2 = 4, sehingga pernyataan salah.', 10],
     ['', 4, 'Memasangkan', '', '', 'Pasangkan negara dengan ibu kotanya!', '', 'Indonesia :: Jakarta', 'Jepang :: Tokyo', 'Thailand :: Bangkok', 'Malaysia :: Kuala Lumpur', '', '', '', 'Setiap negara dipasangkan dengan ibu kotanya.', 20],
     ['', 5, 'Mencocokkan', '', '', 'Cocokkan setiap hewan dengan kelompoknya!', '', 'Kucing :: Mamalia', 'Elang :: Aves', 'Paus :: Mamalia', 'Merpati :: Aves', '', '', '', 'Kucing dan paus mamalia; elang dan merpati aves.', 20],
-    ['', 6, 'Essay', '', '', 'Jelaskan proses terjadinya hujan!', '', '', '', '', '', '', '', 'Penguapan, kondensasi, presipitasi (pedoman penilaian untuk guru).', 'Skor penuh jika ketiga tahap disebut berurutan.', 20]
+    ['', 6, 'Isian_Singkat', '', '', 'Gaya yang menarik benda ke pusat bumi disebut ....', '', '', '', '', '', '', '', 'Gaya gravitasi | gravitasi', 'Jawaban murid maksimal 3 kata.', 10],
+    ['', 7, 'Essay', '', '', 'Jelaskan proses terjadinya hujan!', '', '', '', '', '', '', '', 'Penguapan, kondensasi, presipitasi (pedoman penilaian untuk guru).', 'Skor penuh jika ketiga tahap disebut berurutan.', 20]
   ];
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = [10, 10, 14, 40, 28, 40, 28, 22, 22, 22, 22, 12, 12, 14, 50, 8].map(function (w) { return { wch: w }; });
   const guide = [['PETUNJUK PENGISIAN TEMPLATE SOAL CBT'], [''],
     ['ID_Soal', 'Kosongkan (dibuat otomatis).'],
     ['Nomor_Soal', 'Angka urut. Pada mode "Tambahkan", nomor otomatis dilanjutkan setelah soal terakhir.'],
-    ['Jenis_Soal', 'PG  |  PG_Kompleks  |  Benar_Salah  |  Memasangkan  |  Mencocokkan  |  Essay'],
+    ['Jenis_Soal', 'PG  |  PG_Kompleks  |  Benar_Salah  |  Memasangkan  |  Mencocokkan  |  Isian_Singkat  |  Essay'],
+    ['Isian_Singkat', 'Pilihan A-D dan label dikosongkan. Kunci_Jawaban = jawaban yang benar (maksimal 3 kata). Bila ada beberapa jawaban yang diterima, pisahkan dengan tanda | , contoh: Gaya gravitasi | gravitasi. Murid hanya bisa mengetik maksimal 3 kata. Dinilai otomatis (huruf besar/kecil dan tanda baca diabaikan).'],
     ['Level_Kognitif', 'Kolom paling kanan, boleh kosong: LOTS (3 menit) | MOTS (4 menit) | HOTS (5 menit). Dipakai untuk waktu per soal saat tayangan proyektor ujian kertas. Kosong = ditentukan otomatis menurut urutan soal.'],
     ['Pilihan_E', 'Khusus SMA (kelas 10-12): pilihan kelima untuk PG dan PG_Kompleks (kolom paling kanan). SD/SMP (kelas 1-9) hanya memakai pilihan A-D; kosongkan kolom ini.'],
     ['Essay', 'Pilihan A-D dan label dikosongkan. Kunci_Jawaban diisi PEDOMAN penilaian (teks bebas, boleh kosong; tidak tampil ke murid). Bobot = skor maksimal. Jawaban murid dinilai guru lewat menu Koreksi Essay (ujian CBT dan kertas).'],
@@ -5341,14 +5384,14 @@ function buildAiPrompt() {
   const kp = kelasPromptNum(), huruf = kp >= 10 ? 'E' : (kp >= 1 && kp <= 3 ? 'C' : 'D'), nOp = kp >= 10 ? 5 : (kp >= 1 && kp <= 3 ? 3 : 4);
   const opsTxt = nOp + ' pilihan (Pilihan_A sampai Pilihan_' + huruf + ')' + (kp >= 1 && kp <= 3 ? '; Pilihan_D dan Pilihan_E KOSONG' : kp >= 10 ? '' : '; Pilihan_E KOSONG');
   const cnt = function (id) { return Math.max(0, Math.min(100, parseInt($(id).value, 10) || 0)); };
-  const C = [['PG', cnt('pmNPG')], ['PG_Kompleks', cnt('pmNPGK')], ['Benar_Salah', cnt('pmNBS')], ['Memasangkan', cnt('pmNMP')], ['Mencocokkan', cnt('pmNMC')], ['Essay', cnt('pmNES')]];
+  const C = [['PG', cnt('pmNPG')], ['PG_Kompleks', cnt('pmNPGK')], ['Benar_Salah', cnt('pmNBS')], ['Memasangkan', cnt('pmNMP')], ['Mencocokkan', cnt('pmNMC')], ['Isian_Singkat', cnt('pmNIS')], ['Essay', cnt('pmNES')]];
   const n = C.reduce(function (a, x) { return a + x[1]; }, 0);
   $('pmTotal').textContent = n;
   let cur = 0; const rentang = C.filter(function (x) { return x[1] > 0; }).map(function (x) { const a = cur + 1; cur += x[1]; return x[0] + ': ' + x[1] + ' soal (Nomor_Soal ' + a + (x[1] > 1 ? ' sampai ' + cur : '') + ')'; });
   const bobot = Math.max(1, parseFloat($('pmBobot').value) || 10);
   const mp = $('pmMapel').value, mapel = (mp === '__lain' ? $('pmMapelLain').value.trim() : mp) || '(isi mata pelajaran)', kelas = [$('pmKelas').value, $('pmFase').value].filter(Boolean).join(' - ') || '(isi kelas dan fase)';
   const topik = $('pmTopik').value.trim() || '(isi topik / kompetensi)', materi = $('pmMateri').value.trim();
-  const tk = $('pmTingkat').value, pemb = $('pmPemb').checked;
+  const tk = $('pmTingkat').value, pemb = false;   // pembahasan hanya dari input soal manual
   const MODEL = {
     TKA: 'MODEL SOAL: TKA (Tes Kemampuan Akademik). Soal mengukur kemampuan akademik/penalaran pada mata pelajaran ini, bukan hafalan. Soal bermodel ini (bukan Benar_Salah) memakai Teks_Stimulus berupa teks, data, tabel sederhana, atau kasus kontekstual yang harus dianalisis; pertanyaan menuntut penalaran bertahap, penerapan konsep pada situasi baru, atau pengambilan kesimpulan. Pengecoh dibuat dari kesalahan konsep dan kesalahan langkah yang lazim.',
     PISA: 'MODEL SOAL: PISA (Programme for International Student Assessment). Soal bermodel ini (bukan Benar_Salah) memakai Teks_Stimulus berupa situasi dunia nyata (teks, tabel, data, atau deskripsi grafik) dengan konteks personal, pekerjaan, masyarakat, atau ilmiah. Kompetensi: (a) Literasi membaca: menemukan informasi, memahami, mengevaluasi dan merefleksi teks; (b) Matematika: merumuskan situasi secara matematis, menerapkan konsep dan prosedur, menafsirkan hasil; (c) Sains: menjelaskan fenomena secara ilmiah, mengevaluasi dan merancang penyelidikan ilmiah, menafsirkan data dan bukti ilmiah. Pilih kompetensi yang sesuai mata pelajaran. Sebarkan kesulitan dari level rendah sampai tinggi (setara level 2 sampai 5 PISA), dan sebagian soal memuat informasi yang tidak relevan yang harus disaring murid.',
@@ -5390,28 +5433,30 @@ function buildAiPrompt() {
     '- TANPA DUPLIKAT: setiap soal harus berbeda dan tidak boleh mengulang soal lain. Teks_Soal TIDAK BOLEH mengulang isi Teks_Stimulus, dan Pilihan_A-D tidak boleh diawali huruf/nomor ("A.", "B)", "1.") karena aplikasi sudah memberi huruf sendiri. Tulis tiap kalimat soal hanya SEKALI.',
     /bahasa/i.test(mapel) ? '- FORMAT TEKS: tulis teks biasa. Karena ini pelajaran bahasa, cetak tebal atau miring boleh dipakai seperlunya (tag <b>...</b> atau <i>...</i>) hanya untuk kata/kalimat yang ditanyakan atau istilah asing; JANGAN memakai tanda markdown seperti ** atau __ atau #.' : '- FORMAT TEKS: tulis TEKS BIASA saja. DILARANG memakai cetak tebal, miring, atau tanda markdown/HTML pemformatan (**, __, #, <b>, <strong>, <i>). Satu-satunya HTML yang boleh adalah tabel sederhana dan gambar <svg> pada Teks_Stimulus.',
     '- Nomor_Soal: angka urut 1 sampai ' + n + ' (urutan jenis sesuai rincian di atas).',
-    '- Jenis_Soal: hanya salah satu dari PG, PG_Kompleks, Benar_Salah, Memasangkan, Mencocokkan, Essay (huruf dan garis bawah persis).',
+    '- Jenis_Soal: hanya salah satu dari PG, PG_Kompleks, Benar_Salah, Memasangkan, Mencocokkan, Isian_Singkat, Essay (huruf dan garis bawah persis).',
     '- Teks_Stimulus: bacaan/data pendukung (boleh kosong). Teks_Soal: kalimat soal. Gunakan teks biasa; ' + (gbr ? 'soal HOTS dianjurkan memakai stimulus (bacaan, data, tabel sederhana, kasus, atau gambar) di Teks_Stimulus (Benar_Salah satu pernyataan: tanpa stimulus; Benar_Salah HOTS banyak pernyataan: dianjurkan memakai stimulus).' : 'jangan membuat soal yang membutuhkan gambar.'),
     '- PG: WAJIB tepat ' + opsTxt + '; Pilihan_Benar dan Pilihan_Salah kosong; Kunci_Jawaban SATU huruf kapital, contoh B.',
     '- PG_Kompleks: WAJIB tepat ' + opsTxt + ' dengan minimal 2 jawaban benar; Kunci_Jawaban huruf dipisah koma tanpa spasi, contoh A,C.',
     ada('Benar_Salah') ? '- Benar_Salah punya DUA bentuk menurut tingkat kognitifnya. (1) Soal Benar_Salah LOTS atau MOTS = SATU pernyataan: Teks_Soal berisi TEPAT SATU kalimat pernyataan faktual yang bisa dinilai Benar atau Salah, mis. "Guru IPA laki-laki di SMPN 203 Jakarta adalah Bapak Raharjo, S.Pd." Pilihan_A, Pilihan_B, Pilihan_C, Pilihan_D WAJIB KOSONG, Teks_Stimulus kosong, Pilihan_Benar = Benar, Pilihan_Salah = Salah, Kunci_Jawaban SATU huruf: B jika pernyataan benar, S jika salah. Murid hanya memilih Benar atau Salah. (2) Soal Benar_Salah HOTS = BANYAK pernyataan dalam satu soal: Teks_Stimulus berisi bacaan, data, tabel sederhana, atau kasus yang harus dianalisis; Teks_Soal berisi perintah "Tentukan benar atau salah setiap pernyataan berikut!"; Pilihan_A sampai Pilihan_D berisi 3-4 pernyataan (satu pernyataan per kolom, tanpa nomor/huruf di depannya) yang menuntut analisis atau evaluasi terhadap stimulus; Pilihan_Benar = Benar, Pilihan_Salah = Salah; Kunci_Jawaban = satu huruf B atau S untuk SETIAP pernyataan, dipisah koma tanpa spasi, urut sesuai Pilihan_A, B, C, D, mis. "B,S,B,S" (jumlah huruf harus sama dengan jumlah pernyataan yang terisi). Campur pernyataan benar dan salah. Pernyataan salah harus salah dengan jelas (bukan jebakan ambigu). Level_Kognitif soal bentuk (2) selalu HOTS dan soal bentuk (1) selalu LOTS atau MOTS.' : null,
     ada('Memasangkan') ? '- Memasangkan: Pilihan_A sampai Pilihan_D (2-4 kolom) berisi PASANGAN dengan format  kiri :: kanan  (dua titik dua berurutan dengan spasi di kiri dan kanannya), contoh "Indonesia :: Jakarta". Sisi kiri = pernyataan/istilah, sisi kanan = pasangannya; sisi kanan tiap pasangan HARUS berbeda. Teks_Soal berupa perintah, mis. "Pasangkan setiap negara dengan ibu kotanya!". Pilihan_Benar, Pilihan_Salah, dan Kunci_Jawaban KOSONGKAN (kunci dibuat otomatis).' : null,
     ada('Mencocokkan') ? '- Mencocokkan: Pilihan_A sampai Pilihan_D (2-4 kolom) berisi pernyataan dan kategorinya dengan format  pernyataan :: kategori , contoh "Kucing :: Mamalia". Beberapa pernyataan BOLEH memakai kategori yang sama, tetapi harus ada minimal 2 kategori berbeda. Teks_Soal berupa perintah, mis. "Cocokkan setiap hewan dengan kelompoknya!". Pilihan_Benar, Pilihan_Salah, dan Kunci_Jawaban KOSONGKAN (kunci dibuat otomatis).' : null,
+    ada('Isian_Singkat') ? '- Isian_Singkat: Pilihan_A sampai Pilihan_E, Pilihan_Benar, Pilihan_Salah KOSONG. Teks_Soal = pertanyaan yang jawabannya SATU istilah/angka singkat (maksimal 3 kata), tanpa kalimat panjang, mis. "Ibu kota Indonesia adalah ....". Kunci_Jawaban = jawaban yang benar; bila ada sinonim/ejaan lain yang sah, pisahkan dengan tanda | (contoh: gaya gravitasi | gravitasi). SETIAP jawaban di Kunci_Jawaban maksimal 3 kata. Jangan membuat soal yang jawabannya berupa kalimat.' : null,
     ada('Essay') ? '- Essay: Pilihan_A sampai Pilihan_D, Pilihan_Benar, Pilihan_Salah KOSONG. Teks_Soal = pertanyaan uraian yang menuntut jawaban tertulis (bukan sekadar satu kata). Kunci_Jawaban = PEDOMAN PENILAIAN singkat: poin-poin jawaban yang diharapkan. Bobot = skor maksimal essay itu.' : null,
-    '- Pembahasan: ' + (pemb ? 'penjelasan singkat dan benar mengapa kunci tersebut benar.' : 'KOSONGKAN.'),
+    '- Pembahasan: SELALU KOSONGKAN (kolom Pembahasan tanpa isi di semua baris; pembahasan diisi guru secara manual).',
     '- Bobot: ' + bobot + ' untuk setiap soal.',
     '- Level_Kognitif (kolom paling kanan, WAJIB terisi di setiap baris): hanya LOTS, MOTS, atau HOTS (huruf kapital) sesuai tingkat kognitif soal itu: LOTS = mengingat/memahami (C1-C2), MOTS = menerapkan (C3), HOTS = menganalisis/mengevaluasi/mencipta (C4-C6). Isi harus sama dengan komposisi tingkat kognitif yang diminta di atas. Aplikasi memakainya untuk waktu per soal saat tayangan proyektor (LOTS 3 menit, MOTS 4 menit, HOTS 5 menit).',
     '- Satu jawaban benar yang tidak ambigu; pengecoh masuk akal; hindari pilihan "semua jawaban benar/salah"; soal tidak boleh berulang; bahasa Indonesia baku.',
     '- Periksa ulang bahwa Kunci_Jawaban benar-benar sesuai pilihan yang kamu tulis sebelum menjawab.',
     '',
     'CONTOH BARIS (hanya contoh format, jangan disalin isinya):',
-    '| | 1 | PG | | | Hasil dari 12 + (-5) adalah .... | | 5 | 7 | ' + (kp >= 1 && kp <= 3 ? '17 | | ' : '17 | -7 | ') + '| | B | 12 + (-5) = 12 - 5 = 7. | ' + bobot + ' |' + (kp >= 10 ? ' 12 |' : '') + ' LOTS |',
-    '| | 2 | PG_Kompleks | | | Pilih SEMUA bilangan prima! | | 2 | 4 | 7 | ' + (kp >= 1 && kp <= 3 ? '| ' : '9 | ') + '| | A,C | 2 dan 7 hanya memiliki dua faktor. | ' + bobot + ' |' + (kp >= 10 ? ' 10 |' : '') + ' MOTS |',
-    ada('Essay') ? '| | 6 | Essay | | | Jelaskan proses terjadinya hujan! | | | | | | | | Pedoman: penguapan, kondensasi, presipitasi. | Skor penuh jika ketiga tahap disebut berurutan. | ' + bobot + ' |' + (kp >= 10 ? ' |' : '') + ' HOTS |' : null,
-    ada('Memasangkan') ? '| | 4 | Memasangkan | | | Pasangkan negara dengan ibu kotanya! | | Indonesia :: Jakarta | Jepang :: Tokyo | Thailand :: Bangkok | | | | | Setiap negara dengan ibu kotanya. | ' + bobot + ' |' + (kp >= 10 ? ' |' : '') + ' MOTS |' : null,
-    ada('Mencocokkan') ? '| | 5 | Mencocokkan | | | Cocokkan setiap hewan dengan kelompoknya! | | Kucing :: Mamalia | Elang :: Aves | Paus :: Mamalia | Merpati :: Aves | | | | Kucing dan paus mamalia; elang dan merpati aves. | ' + bobot + ' |' + (kp >= 10 ? ' |' : '') + ' MOTS |' : null,
-    ada('Benar_Salah') ? '| | 3 | Benar_Salah | | | Hasil dari 8 : 2 adalah 3. | | | | | | Benar | Salah | S | 8 : 2 = 4, sehingga pernyataan salah. | ' + bobot + ' |' + (kp >= 10 ? ' |' : '') + ' LOTS |' : null,
-    ada('Benar_Salah') ? '| | 7 | Benar_Salah | Harga 1 buku Rp6.000. Harga 4 buku Rp24.000 dan 6 buku Rp36.000. | | Tentukan benar atau salah setiap pernyataan berikut! | | Harga 10 buku Rp60.000. | Harga buku tidak sebanding dengan banyaknya. | Uang Rp50.000 cukup untuk 8 buku. | Grafik harga berupa garis lurus dari titik (0,0). | Benar | Salah | B,S,S,B | Harga sebanding: Rp6.000 per buku. | ' + bobot + ' |' + (kp >= 10 ? ' |' : '') + ' HOTS |' : null
+    '| | 1 | PG | | | Hasil dari 12 + (-5) adalah .... | | 5 | 7 | ' + (kp >= 1 && kp <= 3 ? '17 | | ' : '17 | -7 | ') + '| | B | | ' + bobot + ' |' + (kp >= 10 ? ' 12 |' : '') + ' LOTS |',
+    '| | 2 | PG_Kompleks | | | Pilih SEMUA bilangan prima! | | 2 | 4 | 7 | ' + (kp >= 1 && kp <= 3 ? '| ' : '9 | ') + '| | A,C | | ' + bobot + ' |' + (kp >= 10 ? ' 10 |' : '') + ' MOTS |',
+    ada('Isian_Singkat') ? '| | 8 | Isian_Singkat | | | Ibu kota Indonesia adalah .... | | | | | | | | Jakarta | | ' + bobot + ' |' + (kp >= 10 ? ' |' : '') + ' LOTS |' : null,
+    ada('Essay') ? '| | 6 | Essay | | | Jelaskan proses terjadinya hujan! | | | | | | | | Pedoman: penguapan, kondensasi, presipitasi. | | ' + bobot + ' |' + (kp >= 10 ? ' |' : '') + ' HOTS |' : null,
+    ada('Memasangkan') ? '| | 4 | Memasangkan | | | Pasangkan negara dengan ibu kotanya! | | Indonesia :: Jakarta | Jepang :: Tokyo | Thailand :: Bangkok | | | | | | ' + bobot + ' |' + (kp >= 10 ? ' |' : '') + ' MOTS |' : null,
+    ada('Mencocokkan') ? '| | 5 | Mencocokkan | | | Cocokkan setiap hewan dengan kelompoknya! | | Kucing :: Mamalia | Elang :: Aves | Paus :: Mamalia | Merpati :: Aves | | | | | ' + bobot + ' |' + (kp >= 10 ? ' |' : '') + ' MOTS |' : null,
+    ada('Benar_Salah') ? '| | 3 | Benar_Salah | | | Hasil dari 8 : 2 adalah 3. | | | | | | Benar | Salah | S | | ' + bobot + ' |' + (kp >= 10 ? ' |' : '') + ' LOTS |' : null,
+    ada('Benar_Salah') ? '| | 7 | Benar_Salah | Harga 1 buku Rp6.000. Harga 4 buku Rp24.000 dan 6 buku Rp36.000. | | Tentukan benar atau salah setiap pernyataan berikut! | | Harga 10 buku Rp60.000. | Harga buku tidak sebanding dengan banyaknya. | Uang Rp50.000 cukup untuk 8 buku. | Grafik harga berupa garis lurus dari titik (0,0). | Benar | Salah | B,S,S,B | | ' + bobot + ' |' + (kp >= 10 ? ' |' : '') + ' HOTS |' : null
   ].filter(function (l) { return l !== null; }).filter(function (l, i, a) { return !(l === '' && a[i - 1] === ''); }).join('\n');
 }
 const FASE_DARI_KELAS = { 1: 'A', 2: 'A', 3: 'B', 4: 'B', 5: 'C', 6: 'C', 7: 'D', 8: 'D', 9: 'D', 10: 'E', 11: 'F', 12: 'F' };
@@ -5422,7 +5467,7 @@ $('pmKelas').addEventListener('change', function () {
 function syncMapelLain() { $('pmMapelLain').classList.toggle('hidden', $('pmMapel').value !== '__lain'); }
 $('pmMapel').addEventListener('change', syncMapelLain);
 function refreshAiPrompt() { $('pmOut').value = buildAiPrompt(); }
-['pmGambar', 'pmPersen', 'pmModel', 'pmMapel', 'pmMapelLain', 'pmKelas', 'pmFase', 'pmNPG', 'pmNPGK', 'pmNBS', 'pmNMP', 'pmNMC', 'pmNES', 'pmTopik', 'pmMateri', 'pmTingkat', 'pmBobot', 'pmPemb'].forEach(function (id) {
+['pmGambar', 'pmPersen', 'pmModel', 'pmMapel', 'pmMapelLain', 'pmKelas', 'pmFase', 'pmNPG', 'pmNPGK', 'pmNBS', 'pmNMP', 'pmNMC', 'pmNIS', 'pmNES', 'pmTopik', 'pmMateri', 'pmTingkat', 'pmBobot'].forEach(function (id) {
   $(id).addEventListener('input', refreshAiPrompt); $(id).addEventListener('change', refreshAiPrompt);
 });
 document.querySelector('[data-tab=bank]').addEventListener('click', function () {
@@ -6619,7 +6664,7 @@ function lyBuild(soal, maks) {
   let s = 0, cur = '', full = false;
   soal.forEach(function (q, qi) {
     L.byQ[qi] = [];
-    if (q.jenis === 'Essay') { L.essay.push(qi); return; }
+    if (jTulis(q.jenis)) { L.essay.push(qi); return; }
     if (full) { L.lebih++; return; }
     const match = q.jenis === 'Memasangkan' || q.jenis === 'Mencocokkan';
     const n = q.jenis === 'Benar_Salah' ? Math.max(1, (q.opsi || []).length) : (match ? Math.max(1, (q.opsi || []).length) : 1);
@@ -6657,7 +6702,7 @@ function lyAssemble(L, soal, ans) {
   const vals = [], weak = [];
   soal.forEach(function (q, qi) {
     const rs = L.byQ[qi] || []; let lem = false;
-    if (q.jenis === 'Essay' || !rs.length) { vals.push(''); weak.push(false); return; }
+    if (jTulis(q.jenis) || !rs.length) { vals.push(''); weak.push(false); return; }
     const parts = rs.map(function (ri) { const a = ans[ri], rw = L.rows[ri]; if (a.lemah) lem = true; return a.sel.map(function (i) { return rw.opts.charAt(i); }).join(''); });
     if (q.jenis === 'PG' || q.jenis === 'PG_Kompleks') vals.push(parts[0]);
     else { if (parts.some(function (x) { return x.length > 1; })) lem = true; vals.push(parts.map(function (x) { return x.length === 1 ? x : ''; }).join(',')); }
@@ -6969,7 +7014,7 @@ function nsOpsi(q, key) {
     }
     return '<div class="nsbs">' + q.opsi.map(function (o, i) { return '<div>' + (i + 1) + '. ' + rich(o.t) + ' &nbsp;&mdash;&nbsp; &#9633; ' + esc(q.labelBenar || 'Benar') + ' &nbsp; &#9633; ' + esc(q.labelSalah || 'Salah') + '</div>'; }).join('') + '</div>';
   }
-  if (q.jenis === 'Essay') return '<div class="nsop"><div style="border-bottom:1px solid #64748b;height:22px"></div><div style="border-bottom:1px solid #64748b;height:22px"></div><div style="border-bottom:1px solid #64748b;height:22px"></div><div style="border-bottom:1px solid #64748b;height:22px"></div></div>';
+  if (jTulis(q.jenis)) return '<div class="nsop"><div style="border-bottom:1px solid #64748b;height:22px"></div><div style="border-bottom:1px solid #64748b;height:22px"></div><div style="border-bottom:1px solid #64748b;height:22px"></div><div style="border-bottom:1px solid #64748b;height:22px"></div></div>';
   if (q.jenis === 'Memasangkan' || q.jenis === 'Mencocokkan') {
     return '<div class="nsop"><table style="width:100%;border-collapse:collapse"><tr><td style="vertical-align:top;width:50%">' +
       q.opsi.map(function (l, i) { return '<div>' + (i + 1) + '. ' + rich(l && l.t != null ? l.t : l) + ' &nbsp; (&nbsp;&nbsp;&nbsp;&nbsp;)</div>'; }).join('') +
@@ -6979,7 +7024,7 @@ function nsOpsi(q, key) {
   return '<div class="nsop">' + q.opsi.map(function (o) { return '<div>' + kk + esc(o.k) + '. ' + rich(o.t) + '</div>'; }).join('') + '</div>';
 }
 function nsKunciTeks(q) {
-  if (q.jenis === 'Essay') return String(q.kunci || '').trim() || '(dinilai guru)';
+  if (jTulis(q.jenis)) return String(q.kunci || '').trim() || '(dinilai guru)';
   if (q.jenis === 'Benar_Salah') return String(q.kunci || '').split(',').map(function (k) { return k === 'S' ? (q.labelSalah || 'Salah') : (q.labelBenar || 'Benar'); }).join(', ');
   return String(q.kunci || '').replace(/,/g, ', ');
 }
@@ -7006,7 +7051,7 @@ function nsBody(d, kunci) {
   });
   if (kunci) {
     h += '<div style="page-break-inside:avoid"><b>Ringkasan kunci</b><table class="nskunci"><tr><th>No</th>' + d.soal.map(function (q) { return '<th>' + q.no + '</th>'; }).join('') + '</tr>' +
-      '<tr><th>Kunci</th>' + d.soal.map(function (q) { return '<td>' + (q.jenis === 'Essay' ? 'E' : esc(String(q.kunci || '').replace(/,/g, ''))) + '</td>'; }).join('') + '</tr></table></div>';
+      '<tr><th>Kunci</th>' + d.soal.map(function (q) { return '<td>' + (jTulis(q.jenis) ? 'E' : esc(String(q.kunci || '').replace(/,/g, ''))) + '</td>'; }).join('') + '</tr></table></div>';
   }
   return h + '</div>';
 }
@@ -7291,7 +7336,7 @@ function pjShow(i) {
   let ops = (q.opsi || []).map(function (o, oi) { return '<div class="pjo"><div class="pjl' + (q.jenis === 'PG_Kompleks' ? ' sq' : '') + '">' + ((q.jenis === 'Benar_Salah' || mt) ? (oi + 1) : esc(o.k)) + '</div><div class="rich" style="flex:1">' + rich(o.t) + '</div></div>'; }).join('');
   if (mt) ops += '<div style="margin-top:14px;color:#fbbf24;font-weight:700;font-size:calc(var(--pfs)*.6)">' + (q.jenis === 'Memasangkan' ? 'Pilihan pasangan:' : 'Kategori:') + '</div>' + (q.kanan || []).map(function (r, j) { return '<div class="pjo"><div class="pjl">' + String.fromCharCode(65 + j) + '</div><div class="rich" style="flex:1">' + rich(r && r.t != null ? r.t : r) + '</div></div>'; }).join('');
   if (q.jenis === 'Benar_Salah') ops += '<div style="margin-top:10px;color:#fbbf24;font-weight:700;font-size:calc(var(--pfs)*.6)">Tentukan tiap pernyataan: ' + esc(q.labelBenar || 'Benar') + ' (B) atau ' + esc(q.labelSalah || 'Salah') + ' (S)</div>';
-  if (q.jenis === 'Essay') ops = '<div style="margin-top:14px;color:#fbbf24;font-weight:700;font-size:calc(var(--pfs)*.6)">Jawab pada Lembar Essay (uraian)</div>';
+  if (jTulis(q.jenis)) ops = '<div style="margin-top:14px;color:#fbbf24;font-weight:700;font-size:calc(var(--pfs)*.6)">Jawab pada Lembar Essay (uraian)</div>';
   $('pjMain').innerHTML = (hasStim ? '<div class="pjcol pjl2"><div class="pjstim rich">' + rich(q.stimulus) + (isImgUrl(q.stimulusImg) ? '<img src="' + esc(String(q.stimulusImg).trim()) + '" alt="">' : '') + '</div></div>' : '') +
     '<div class="pjcol"><div class="pjhd">' + (q.jenis === 'PG_Kompleks' ? '<div style="color:#fbbf24;font-weight:700;margin-bottom:8px;font-size:calc(var(--pfs)*.6)">Jawaban boleh lebih dari satu</div>' : '') +
     '<div class="pjq rich">' + rich(q.soal) + (isImgUrl(q.soalImg) ? '<img src="' + esc(String(q.soalImg).trim()) + '" alt="">' : '') + '</div></div><div class="pjops">' + ops + '</div></div>';
@@ -7371,7 +7416,7 @@ async function kzLoadData() {
   try {
     const d = await adminCall('getKertasData', KZ.sel); KZ.data = d; KZ.ly = lyBuild(d.soal, d.maksOpsi);
     const cnt = {}; d.soal.forEach(function (q) { cnt[q.jenis] = (cnt[q.jenis] || 0) + 1; });
-    const nm = { PG: 'PG', PG_Kompleks: 'PG Kompleks', Benar_Salah: 'Benar/Salah', Memasangkan: 'Memasangkan', Mencocokkan: 'Mencocokkan', Essay: 'Essay' };
+    const nm = { PG: 'PG', PG_Kompleks: 'PG Kompleks', Benar_Salah: 'Benar/Salah', Memasangkan: 'Memasangkan', Mencocokkan: 'Mencocokkan', Isian_Singkat: 'Isian Singkat', Essay: 'Essay' };
     const rinci = Object.keys(nm).filter(function (k) { return cnt[k]; }).map(function (k) { return nm[k] + ' ' + cnt[k]; }).join(' &bull; ');
     $('kzInfo').innerHTML = '<b>' + esc(d.exam.jenis) + '</b> &bull; ' + esc(d.exam.mapel) + ' Kelas ' + esc(d.exam.kelas) + (d.exam.materi ? ' &bull; Materi: ' + esc(d.exam.materi) : '') + ' &bull; <b>' + d.jumlah + ' soal</b> (' + (rinci || '-') + ') &bull; ' + d.roster.length + ' peserta &bull; KKM ' + fmtNum(d.exam.kkm) +
       '<br><span class="text-slate-500">Urutan lembar: PG &rarr; PG Kompleks &rarr; Benar/Salah &rarr; Memasangkan &rarr; Mencocokkan &rarr; Essay (lembar tulis tersendiri). Jumlah tiap jenis mengikuti bank soal.</span>' +
@@ -7424,7 +7469,7 @@ function kzCard(it) {
   const D = KZ.data, cells = [], nm = { PG: '', PG_Kompleks: ' (PGK)', Benar_Salah: ' (B/S)', Memasangkan: ' (pasang)', Mencocokkan: ' (cocok)' };
   D.soal.forEach(function (q, qi) {
     const lab = '<label style="display:inline-flex;align-items:center;gap:3px;margin:2px 8px 2px 0;font-size:12px;font-weight:700;color:#475569">';
-    if (q.jenis === 'Essay') {
+    if (jTulis(q.jenis)) {
       cells.push(lab + (qi + 1) + ' Essay<input class="kzS" data-q="' + qi + '" type="number" min="0" max="' + q.bobot + '" step="any" placeholder="skor/' + fmtNum(q.bobot) + '" value="' + esc(it.skor[qi] == null ? '' : it.skor[qi]) + '" style="width:78px;text-align:center;border:2px solid #7c3aed;border-radius:6px;padding:2px;font-weight:700"></label>');
       return;
     }
