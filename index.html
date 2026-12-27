@@ -2815,7 +2815,7 @@ inherits: false;
               <label class="flex items-start gap-2"><input id="cpSplit" type="checkbox" class="w-4 h-4 mt-0.5"> <span><b>Deteksi split screen</b> (layar dibagi / jendela dikecilkan)</span></label>
               <label class="flex items-start gap-2"><input id="cpInjek" type="checkbox" class="w-4 h-4 mt-0.5"> <span><b>Deteksi injeksi teks / keyboard AI</b> (tempel, teks muncul sekaligus)</span></label>
               <label class="flex items-start gap-2"><input id="cpMouse" type="checkbox" class="w-4 h-4 mt-0.5"> <span><b>Deteksi mouse / mode desktop</b> (wajib layar sentuh HP/tablet)</span></label>
-              <label class="flex items-start gap-2"><input id="cpSS" type="checkbox" class="w-4 h-4 mt-0.5"> <span><b>Blokir screenshot</b> (PrintScreen, cetak, layar disamarkan + watermark nama)</span></label>
+              <label class="flex items-start gap-2"><input id="cpSS" type="checkbox" class="w-4 h-4 mt-0.5"> <span><b>Blokir screenshot</b> (PrintScreen, cetak, layar disamarkan saat terdeteksi)</span></label>
             </div>
             <div class="mt-3 pt-3 border-t border-slate-200">
               <div class="font-bold text-slate-700 text-sm mb-1"><i class="fa-solid fa-paper-plane text-emerald-600 mr-1"></i> Syarat tombol Kirim murid</div>
@@ -4302,7 +4302,7 @@ function prSS() {
 }
 function prWatermark() {
   const el = $('wmk'); if (!el) return;
-  if (!inExam() || !protOn('SS')) { el.className = ''; return; }
+  el.className = ''; el.style.backgroundImage = ''; return;   // watermark nama+password dihapus
   const t = String(S.nama || '') + ' - ' + String(S.token || '');
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="340" height="190"><text x="170" y="100" font-family="Arial" font-size="20" font-weight="700" fill="#000" text-anchor="middle" transform="rotate(-24 170 95)">' + esc(t) + '</text></svg>';
   el.style.backgroundImage = 'url("data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '")'; el.className = 'on';
